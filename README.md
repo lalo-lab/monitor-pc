@@ -5,7 +5,7 @@ App Android para ver desde el móvil, en la red de casa, cómo se usan los recur
 **Sin nada en segundo plano:** la app pregunta al PC cada 2,5 s solo mientras está en pantalla. Cuando la cierras o cambias de app, deja de preguntar. El servidor del PC no mide ni envía nada por su cuenta: solo calcula cuando le llega una pregunta con la clave correcta, y solo desde la red local.
 
 ## PC (Windows)
-1. Doble clic en `pc\iniciar.cmd`. La ventana muestra la **dirección** y la **clave**.
+1. `pc\autoarranque.ps1` lo deja arrancando oculto al iniciar Windows (o abre `pc\iniciar.cmd` a mano). `pc\ver_clave.cmd` muestra la **dirección** y la **clave**.
 2. La primera vez Windows pregunta por el firewall: permite **solo redes privadas**.
    Si no pregunta, en PowerShell como administrador:
    `netsh advfirewall firewall add rule name="Monitor PC" dir=in action=allow protocol=TCP localport=8765 profile=private remoteip=localsubnet`
