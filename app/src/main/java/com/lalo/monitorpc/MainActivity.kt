@@ -63,8 +63,13 @@ fun Pantalla() {
     var progreso by remember { mutableStateOf<Float?>(null) }
     val scope = rememberCoroutineScope()
 
-    // Buscar actualización una vez al abrir
-    LaunchedEffect(Unit) { update = Updater.check(ctx) }
+    // Al abrir: si hay versión nueva en GitHub, se baja e instala sola (sin tocar nada)
+    LaunchedEffect(Unit) {
+        val u = Updater.check(ctx) ?: return@LaunchedEffect
+        update = u; progreso = 0f
+        runCatching { Updater.downloadAndInstall(ctx, u) { progreso = it } }
+        progreso = null
+    }
 
     // Preguntar al PC SOLO mientras la app está en pantalla. Al salir se cancela: nada queda en segundo plano.
     LifecycleResumeEffect(host, clave, ajustes) {
@@ -97,7 +102,7 @@ fun Pantalla() {
         }
         update?.let { u ->
             Caja(Ambar.copy(alpha = .15f)) {
-                Text("Versión nueva ${u.version} disponible", color = Ambar, fontWeight = FontWeight.Bold)
+                Text(if (progreso != null) "Actualizando a ${u.version}…" else "Versión nueva ${u.version} disponible", color = Ambar, fontWeight = FontWeight.Bold)
                 if (u.notes.isNotBlank()) Text(u.notes, color = Texto, fontSize = 13.sp)
                 val p = progreso
                 if (p != null) LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))

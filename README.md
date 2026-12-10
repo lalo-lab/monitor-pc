@@ -14,7 +14,7 @@ App Android para ver desde el móvil, en la red de casa, cómo se usan los recur
 ## Móvil
 1. Descarga `monitor-pc.apk` de [Releases](../../releases/latest) e instálalo.
 2. Escribe la dirección y la clave en ⚙.
-3. Cuando hay versión nueva, la app lo avisa al abrirla y se actualiza con un botón.
+3. Al abrirla, si hay versión nueva, se baja e instala sola.
 
 ## Qué muestra
 - CPU, RAM, GPU, VRAM, temperatura y vatios de la GPU, con una gráfica de los últimos minutos.
