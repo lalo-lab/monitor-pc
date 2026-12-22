@@ -5,9 +5,10 @@ import ctypes, ipaddress, json, os, re, secrets, shutil, subprocess, time, urlli
 from ctypes import wintypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import progreso
 
 PUERTO = 8765
-VERSION = '1.0'
+VERSION = '1.1'
 CFG = Path.home() / '.monitorpc'; CFG.mkdir(exist_ok=True)
 F_CLAVE = CFG / 'clave.txt'
 if not F_CLAVE.exists(): F_CLAVE.write_text(secrets.token_hex(4).upper())
@@ -68,7 +69,7 @@ def discos():
 
 
 # ---------- procesos y a qué proyecto pertenecen ----------
-ETIQ = [(r'comfyui.*main\.py', 'ComfyUI (imágenes/video IA)'), (r'voz_clon', 'Voz clonada (VoxCPM)'), (r'voz_elige|faster_whisper|verifica\.py', 'Whisper (revisa voz)'),
+ETIQ = [(r'comfyui.*main\.py', 'ComfyUI (imágenes/video IA)'), (r'voz_clon', 'Voz clonada (VoxCPM)'), (r'voz_elige|elige_fino|oye_voces|faster_whisper|verifica\.py', 'Whisper (revisa voz)'),
         (r'blender', 'Blender'), (r'llama-server', 'LLM local'), (r'ffmpeg', 'ffmpeg (montaje)'), (r'wan_i2v', 'Wan (animación)'),
         (r'flux\.py', 'Flux (imágenes)'), (r'video\d*\.py', 'Montaje de video'), (r'claude\.exe', 'Claude')]
 
@@ -107,7 +108,7 @@ def script_de(cl):
 
 
 def procesos():
-    s = corre(['powershell', '-NoProfile', '-c', 'Get-CimInstance Win32_Process | Select ProcessId,ParentProcessId,Name,CommandLine,WorkingSetSize,KernelModeTime,UserModeTime | ConvertTo-Json -Compress'], 15)
+    s = corre(['powershell', '-NoProfile', '-c', 'Get-CimInstance Win32_Process | Select ProcessId,ParentProcessId,Name,CommandLine,WorkingSetSize,KernelModeTime,UserModeTime,CreationDate | ConvertTo-Json -Compress'], 15)
     try: lst = json.loads(s)
     except Exception: return [], []
     ahora, ncpu = time.time(), os.cpu_count() or 1
@@ -138,7 +139,7 @@ def procesos():
         if c and not proy: proy = proyecto(str(scr[c][1])) or (scr[c][1].name if scr[c][1] else '')
         res.append({'pid': pid, 'nombre': p.get('Name') or '', 'cpu': round(pc, 1), 'ram_mb': round((p.get('WorkingSetSize') or 0) / 2**20),
                     'tarea': et, 'proyecto': proy, 'cl': cl, 'cadena': c})
-    ULT['proc'], ULT['t'] = nuevo, ahora
+    ULT['proc'], ULT['t'], ULT['lista'] = nuevo, ahora, lst
     return res, scr
 
 
@@ -190,6 +191,11 @@ def sesiones():
     return sorted(r, key=lambda x: x['hace_s'])
 
 
+def trabajos_seguro():
+    try: return progreso.trabajos(ULT.get('lista', []), script_de, ETIQ, proyecto)
+    except Exception: return []
+
+
 def estado():
     procs, scr = procesos()
     top = sorted(procs, key=lambda p: (p['cpu'], p['ram_mb']), reverse=True)[:8]
@@ -200,7 +206,8 @@ def estado():
             a['cpu'] = round(a['cpu'] + p['cpu'], 1); a['ram_mb'] += p['ram_mb']
     top = [{k: v for k, v in p.items() if k not in ('cl', 'cadena')} for p in top]
     return {'version': VERSION, 'hora': time.strftime('%H:%M:%S'), 'cpu': cpu(), 'ram': ram(), 'gpu': gpu(), 'discos': discos(),
-            'sesiones': sesiones(), 'cadenas': cadenas(procs, scr), 'comfyui': comfy(procs), 'tareas': list(tareas.values()), 'top': top}
+            'sesiones': sesiones(), 'cadenas': cadenas(procs, scr), 'comfyui': comfy(procs), 'tareas': list(tareas.values()), 'top': top,
+            'trabajos': trabajos_seguro()}
 
 
 class H(BaseHTTPRequestHandler):

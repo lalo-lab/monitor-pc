@@ -131,8 +131,16 @@ fun Pantalla() {
 
             Titulo("Qué está haciendo")
             Caja {
-                if (e.cadenas.isEmpty() && e.comfy?.enCurso ?: 0 == 0 && e.tareas.isEmpty()) Text("Nada pesado en marcha", color = Suave)
-                e.cadenas.forEach { c ->
+                if (e.cadenas.isEmpty() && e.trabajos.isEmpty() && e.comfy?.enCurso ?: 0 == 0 && e.tareas.isEmpty()) Text("Nada pesado en marcha", color = Suave)
+                var cabEspera = false
+                e.trabajos.forEach { t ->
+                    if (!t.corre && !cabEspera) {
+                        cabEspera = true
+                        Text("En espera", color = Suave, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp, bottom = 2.dp))
+                    }
+                    FilaTrabajo(t)
+                }
+                if (e.trabajos.isEmpty()) e.cadenas.forEach { c ->
                     Text("▶ ${c.proyecto.ifBlank { "?" }}  (${c.script})", color = Verde, fontWeight = FontWeight.Bold)
                     if (c.paso.isNotBlank()) Text("Paso: ${c.paso}", color = Texto, fontSize = 13.sp)
                     if (c.linea.isNotBlank()) Text(c.linea, color = Suave, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
@@ -198,6 +206,34 @@ fun Pantalla() {
             dismissButton = { if (host.isNotBlank()) TextButton(onClick = { ajustes = false }) { Text("Cancelar") } },
         )
     }
+}
+
+@Composable
+private fun FilaTrabajo(t: Trabajo) = Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+    val col = if (t.corre) Verde else Suave
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text((if (t.corre) "▶ " else "⏸ ") + t.proyecto.ifBlank { "?" } + "  (${t.nombre})", color = if (t.corre) Texto else Suave,
+            fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(t.pct?.let { "${it.toInt()} %" } ?: "—", color = col, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    }
+    val p = t.pct
+    val mod = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(if (t.corre) 8.dp else 6.dp).clip(RoundedCornerShape(4.dp))
+    val pista = Color(0xFF334155)
+    if (p != null) LinearProgressIndicator(progress = { (p / 100).toFloat().coerceIn(0f, 1f) }, modifier = mod,
+        color = if (t.corre) Verde else Azul.copy(alpha = .55f), trackColor = pista, gapSize = 0.dp, drawStopIndicator = {})
+    else LinearProgressIndicator(modifier = mod, color = if (t.corre) Verde.copy(alpha = .7f) else Suave.copy(alpha = .5f), trackColor = pista)
+    if (t.etiqueta.isNotBlank()) Text(t.etiqueta, color = if (t.corre) Texto else Suave, fontSize = 13.sp)
+    val tiempos = buildList {
+        add("lleva ${dur(t.desdeS)}")
+        t.pasoS?.let { add(if (t.corre) "paso actual ${dur(it)}" else "esperando ${dur(it)}") }
+        if (t.fin.isNotBlank()) add("fin ≈ ${t.fin}")
+    }.joinToString(" · ")
+    Text(tiempos, color = Suave, fontSize = 11.sp)
+    if (t.ultima.isNotBlank()) Text(t.ultima, color = Suave, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+private fun dur(s: Int) = when {
+    s < 60 -> "$s s"; s < 3600 -> "${s / 60} min"; s < 86400 -> "${s / 3600} h ${s % 3600 / 60} min"; else -> "${s / 86400} d ${s % 86400 / 3600} h"
 }
 
 private fun mb(m: Int) = if (m >= 1024) "%.1f GB".format(m / 1024.0) else "$m MB"

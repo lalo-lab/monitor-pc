@@ -13,11 +13,13 @@ data class Sesion(val titulo: String, val carpeta: String, val haceS: Int)
 data class Cadena(val script: String, val proyecto: String, val paso: String, val linea: String)
 data class Tarea(val tarea: String, val proyecto: String, val cpu: Double, val ramMb: Int)
 data class Proceso(val nombre: String, val cpu: Double, val ramMb: Int, val tarea: String, val proyecto: String)
+data class Trabajo(val nombre: String, val proyecto: String, val corre: Boolean, val pct: Double?, val etiqueta: String,
+                   val desdeS: Int, val pasoS: Int?, val fin: String, val ultima: String)
 data class Comfy(val enCurso: Int, val enCola: Int, val trabajo: String, val proyecto: String)
 data class Estado(
     val hora: String, val cpu: Double, val ramUsada: Double, val ramTotal: Double, val ramPct: Int,
     val gpu: Gpu?, val discos: List<Disco>, val sesiones: List<Sesion>, val cadenas: List<Cadena>,
-    val comfy: Comfy?, val tareas: List<Tarea>, val top: List<Proceso>,
+    val comfy: Comfy?, val tareas: List<Tarea>, val top: List<Proceso>, val trabajos: List<Trabajo>,
 )
 
 /** Pregunta al PC. Solo se llama mientras la app está en pantalla. */
@@ -54,6 +56,11 @@ object Api {
             cadenas = j.optJSONArray("cadenas").lista { Cadena(it.optString("script"), it.optString("proyecto"), it.optString("paso"), it.optString("ultima_linea")) },
             comfy = cf?.let { Comfy(it.optInt("en_curso"), it.optInt("en_cola"), it.optString("trabajo"), it.optString("proyecto")) },
             tareas = j.optJSONArray("tareas").lista { Tarea(it.optString("tarea"), it.optString("proyecto"), it.optDouble("cpu", 0.0), it.optInt("ram_mb")) },
+            trabajos = j.optJSONArray("trabajos").lista {
+                Trabajo(it.optString("nombre"), it.optString("proyecto"), it.optString("estado") == "corre",
+                    if (it.isNull("pct") || !it.has("pct")) null else it.optDouble("pct"), it.optString("etiqueta"),
+                    it.optInt("desde_s"), if (it.isNull("paso_s") || !it.has("paso_s")) null else it.optInt("paso_s"), it.optString("fin"), it.optString("ultima"))
+            },
             top = j.optJSONArray("top").lista { Proceso(it.optString("nombre"), it.optDouble("cpu", 0.0), it.optInt("ram_mb"), it.optString("tarea"), it.optString("proyecto")) },
         )
     }
